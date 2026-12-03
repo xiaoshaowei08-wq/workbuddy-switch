@@ -36,6 +36,7 @@ import type {
   AppNotification,
   AutoRotateConfig,
   GithubConfig,
+  PortGuardStatus,
   RateLimitConfig,
   RateLimitHookStatus,
   RotateLog,
@@ -744,6 +745,92 @@ function StartupCard() {
   );
 }
 
+/** 切号端口守护：把 WorkBuddy 终端里跑起来的 dev server 在切号后自动拉回。 */
+function PortGuardCard() {
+  const [status, setStatus] = useState<PortGuardStatus | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void api.getPortGuardStatus()
+      .then((next) => { if (active) setStatus(next); })
+      .catch((error) => toast.error("读取端口守护状态失败", { description: api.asError(error) }));
+    return () => { active = false; };
+  }, []);
+
+  async function onToggle(value: boolean) {
+    if (busy || !status) return;
+    setBusy(true);
+    try {
+      setStatus(await api.setPortGuardEnabled(value));
+      toast.success(value ? "已开启切号端口自动恢复" : "已关闭切号端口自动恢复");
+    } catch (error) {
+      toast.error("端口守护设置失败", { description: api.asError(error) });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onRefresh() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const report = await api.refreshPortGuardSnapshot();
+      setStatus(await api.getPortGuardStatus());
+      toast.success(report.captured.length ? `已记录 ${report.captured.length} 个端口` : "当前没有需要守护的端口");
+    } catch (error) {
+      toast.error("记录端口失败", { description: api.asError(error) });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const entries = status?.entries ?? [];
+  const description = status?.supported === false
+    ? "当前平台暂不支持自动恢复（需要 lsof / ps）"
+    : "切号关闭 WorkBuddy 前记录开发服务端口，切完后按原命令和工作目录自动拉起";
+
+  return (
+    <SettingsGroup id="settings-port-guard" title="切号端口守护">
+      <CardContent className="space-y-0 p-0">
+        <SettingsFieldRow
+          label="自动恢复开发服务端口"
+          description={description}
+          htmlFor="port-guard-enabled"
+          operational
+        >
+          <Switch
+            id="port-guard-enabled"
+            checked={status?.enabled ?? false}
+            disabled={busy || !status?.supported}
+            onCheckedChange={(value) => void onToggle(value)}
+            aria-label="自动恢复开发服务端口"
+          />
+        </SettingsFieldRow>
+        <SettingsFieldRow
+          className="border-b-0"
+          label={`已记录 ${entries.length} 个端口`}
+          description="只在端口当前正在监听时记录；停止服务后下一次记录会自动移除"
+        >
+          <Button size="sm" variant="outline" disabled={busy || !status?.supported} onClick={() => void onRefresh()}>
+            {busy ? <Loader2 className="animate-spin" /> : <RefreshCw />}立即记录
+          </Button>
+        </SettingsFieldRow>
+        {entries.length > 0 ? (
+          <div className={cn(INSET_PANEL, "mb-3 space-y-1 py-2 font-mono text-[11px] leading-5 text-muted-foreground")}>
+            {entries.map((entry) => (
+              <div key={`${entry.address}:${entry.port}`} className="truncate">
+                <span className="text-foreground">{entry.address}:{entry.port}</span>
+                {" · "}{entry.command}
+              </div>
+            ))}
+          </div>
+        ) : null}
+      </CardContent>
+    </SettingsGroup>
+  );
+}
+
 /** 桌面版 Agent Companion：状态以宿主后端的持久化结果为准。 */
 function CompanionCard() {
   const { enabled, busy, error } = useCompanionEnabled();
@@ -1328,6 +1415,7 @@ export default function SettingsPage() {
         <SupportedToolsCard />
         <PermissionCheckCard />
         <AutoRotateCard />
+        <PortGuardCard />
         <RateLimitCard />
         {api.isDesktop() && !api.isDemoMode() ? <CompanionCard /> : null}
         {api.isDesktop() || api.isDemoMode() ? <StartupCard /> : null}

@@ -1027,6 +1027,7 @@ export function screenshotDemoResponse(command: string, args?: Record<string, un
     case "get_github_config": return githubConfig;
     case "check_update": return { ok: true, current: "0.1.24", latest: "0.1.25", latestTag: "v0.1.25", hasUpdate: true, releaseName: "更新提示演示", releaseUrl: "https://github.com/changexbc/workbuddy-switch/releases/tag/v0.1.25" };
     case "get_launch_at_login_enabled": return true;
+    case "get_port_guard_status": return { enabled: true, supported: true, extraPorts: [], entries: [{ address: "127.0.0.1", port: 5173, command: "npm run dev", cwd: "/demo/xianyu-shop", pid: 4242, source: "auto", enabled: true }], lastSnapshotAt: "2026-12-01T09-00-00Z", lastRestoreAt: "2026-12-01T09-02-00Z", logDir: "/demo/.wb-switch/port-guard-logs" };
     case "switch_progress": return { running: false, progress: null };
     default: throw new Error(`演示模式缺少只读数据: ${command}`);
   }

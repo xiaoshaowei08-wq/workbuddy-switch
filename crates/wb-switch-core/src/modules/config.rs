@@ -110,6 +110,11 @@ pub fn auto_rotate_config_file() -> PathBuf {
     store_dir().join("auto_rotate_config.json")
 }
 
+/// 切号端口守护配置：快照的命令/cwd 与开关状态。
+pub fn port_guard_config_file() -> PathBuf {
+    store_dir().join("port_guard.json")
+}
+
 pub fn auto_rotate_logs_file() -> PathBuf {
     store_dir().join("auto_rotate_logs.json")
 }

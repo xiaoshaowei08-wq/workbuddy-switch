@@ -23,6 +23,7 @@ import type {
   ImportResult,
   OAuthPollResult,
   AutomationItem,
+  PortGuardStatus,
   AutomationSelection,
   OAuthStartResult,
   RateLimitConfig,
@@ -72,7 +73,7 @@ const DEMO_READ_COMMANDS = new Set([
   "get_github_config", "check_update", "get_launch_at_login_enabled", "switch_progress",
   "list_automations",
   "get_travel_status", "get_travel_overview", "get_auto_travel_config", "get_rate_limits",
-  "get_rate_limit_hook_status", "get_rate_limit_config",
+  "get_rate_limit_hook_status", "get_rate_limit_config", "get_port_guard_status",
 ]);
 
 export function isDemoMode(): boolean {
@@ -194,6 +195,9 @@ const ROUTES: Record<string, Route> = {
   rotate_status: { method: "GET", path: "/api/rotate/status" },
   run_rotate: { method: "POST", path: "/api/rotate/run" },
   get_rotate_logs: { method: "GET", path: "/api/rotate/logs" },
+  get_port_guard_status: { method: "GET", path: "/api/port-guard/status" },
+  set_port_guard_enabled: { method: "POST", path: "/api/port-guard/status" },
+  refresh_port_guard_snapshot: { method: "POST", path: "/api/port-guard/snapshot" },
   refresh_account_token: { method: "POST", path: "/api/refresh-token" },
   get_github_config: { method: "GET", path: "/api/update/config" },
   save_github_config: { method: "POST", path: "/api/update/config" },
@@ -1006,6 +1010,21 @@ export function saveAutoRotateConfig(config: AutoRotateConfig): Promise<AutoRota
 
 export function getRotateStatus(): Promise<RotateStatus> {
   return call("rotate_status");
+}
+
+/** 切号端口守护：读取开关与已记录端口。 */
+export function getPortGuardStatus(): Promise<PortGuardStatus> {
+  return call("get_port_guard_status");
+}
+
+/** 切号端口守护：开关切换后回读权威状态。 */
+export function setPortGuardEnabled(enabled: boolean): Promise<PortGuardStatus> {
+  return call("set_port_guard_enabled", { enabled });
+}
+
+/** 切号端口守护：立即记录当前由 WorkBuddy 拉起的监听端口。 */
+export function refreshPortGuardSnapshot(): Promise<{ captured: string[] }> {
+  return call("refresh_port_guard_snapshot");
 }
 
 /**

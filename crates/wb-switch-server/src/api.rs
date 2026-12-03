@@ -20,7 +20,7 @@ use serde_json::{json, Value};
 use wb_switch_core::modules::{
     account, auth_file, automation, checkin, codebuddy_cli, codebuddy_cn_ide, codebuddy_ide,
     codebuddy_ide_session, codebuddy_ide_session_sync, config, credit_usage, credits,
-    export_import, jetbrains, limits, notifications, oauth, process, rate_limit_events,
+    export_import, jetbrains, limits, notifications, oauth, port_guard, process, rate_limit_events,
     rate_limit_hook, refresh, rotate, session, session_groups, switch, token_stats, travel, update,
     variant::WbVariant, vscode_ext, vscode_session, vscode_session_sync,
 };
@@ -220,6 +220,11 @@ pub fn router() -> Router {
         .route("/api/rotate/status", get(api_rotate_status))
         .route("/api/rotate/run", post(api_rotate_run))
         .route("/api/rotate/logs", get(api_rotate_logs))
+        .route(
+            "/api/port-guard/status",
+            get(api_port_guard_status).post(api_port_guard_set_enabled),
+        )
+        .route("/api/port-guard/snapshot", post(api_port_guard_snapshot))
         .route("/api/refresh-token", post(api_refresh_token))
         .route("/api/update/check", get(api_update_check))
         .route(
@@ -1622,6 +1627,24 @@ async fn api_rotate_run() -> Response {
 
 async fn api_rotate_logs() -> Response {
     json_ok(json!({ "logs": rotate::rotate_logs() }))
+}
+
+/// GET /api/port-guard/status —— 端口守护开关与已记录端口。
+async fn api_port_guard_status() -> Response {
+    json_ok(port_guard::status())
+}
+
+/// POST /api/port-guard/status —— 切换端口守护，返回回读后的权威状态。
+async fn api_port_guard_set_enabled(Json(body): Json<Value>) -> Response {
+    let Some(enabled) = body.get("enabled").and_then(|v| v.as_bool()) else {
+        return json_err("缺少 enabled".to_string(), StatusCode::BAD_REQUEST);
+    };
+    json_ok(port_guard::set_enabled(enabled))
+}
+
+/// POST /api/port-guard/snapshot —— 手动重新记录当前端口。
+async fn api_port_guard_snapshot() -> Response {
+    json_ok(port_guard::snapshot_now())
 }
 
 // ---------------------------------------------------------------------------

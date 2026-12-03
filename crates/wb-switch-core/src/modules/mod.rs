@@ -18,6 +18,7 @@ pub mod limits;
 pub mod linux_keyring;
 pub mod notifications;
 pub mod oauth;
+pub mod port_guard;
 pub mod official_usage;
 pub mod process;
 pub mod rate_limit_events;

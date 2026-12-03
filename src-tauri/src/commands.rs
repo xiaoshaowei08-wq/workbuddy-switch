@@ -10,7 +10,7 @@ use tauri::Emitter;
 use wb_switch_core::modules::{
     account, auth_file, automation, checkin, codebuddy_cli, codebuddy_cn_ide, codebuddy_ide,
     codebuddy_ide_session, codebuddy_ide_session_sync, credit_usage, credits, error_log,
-    export_import, jetbrains, limits, notifications, oauth, process, rate_limit_events,
+    export_import, jetbrains, limits, notifications, oauth, port_guard, process, rate_limit_events,
     rate_limit_hook, refresh, rotate, session, session_groups, switch, token_stats, travel, update,
     variant::WbVariant, vscode_ext, vscode_session, vscode_session_sync,
 };
@@ -1211,6 +1211,24 @@ pub fn save_auto_rotate_config(config: Value) -> Result<Value, String> {
 #[tauri::command]
 pub fn rotate_status() -> Value {
     rotate::rotate_status()
+}
+
+/// GET /api/port-guard/status —— 端口守护开关与最近快照的端口列表。
+#[tauri::command]
+pub fn get_port_guard_status() -> Value {
+    port_guard::status()
+}
+
+/// POST /api/port-guard/enabled —— 开关端口守护，回读权威状态。
+#[tauri::command]
+pub fn set_port_guard_enabled(enabled: bool) -> Value {
+    port_guard::set_enabled(enabled)
+}
+
+/// POST /api/port-guard/snapshot —— 手动记录当前所有档位下由 WorkBuddy 拉起的端口。
+#[tauri::command]
+pub fn refresh_port_guard_snapshot() -> Value {
+    port_guard::snapshot_now()
 }
 
 /// POST /api/rotate/run —— 手动触发一次轮换检查。

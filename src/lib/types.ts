@@ -654,6 +654,27 @@ export interface RotateStatus {
   lastSwitchAt: number | null;
 }
 
+/** 切号端口守护：切号前快照、切号后自动拉回的监听服务。 */
+export interface PortGuardEntry {
+  address: string;
+  port: number;
+  command: string;
+  cwd: string | null;
+  pid: number;
+  source: "auto" | "manual";
+  enabled: boolean;
+}
+
+export interface PortGuardStatus {
+  enabled: boolean;
+  supported: boolean;
+  extraPorts: number[];
+  entries: PortGuardEntry[];
+  lastSnapshotAt: string | null;
+  lastRestoreAt: string | null;
+  logDir: string;
+}
+
 export interface CreditResource {
   packageCode: string | null;
   packageName: string | null;

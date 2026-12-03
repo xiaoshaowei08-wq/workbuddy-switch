@@ -837,6 +837,18 @@ pub fn macos_workbuddy_app_path(variant: WbVariant) -> PathBuf {
     macos_workbuddy_app_path_resolved(variant).unwrap_or_else(|| variant.macos_default_app_path())
 }
 
+/// 当前属于 WorkBuddy 包内的 PID（主进程 + 守护子进程）。
+///
+/// 供端口守护识别「监听端口的进程是否属于客户端自己」：包内进程由客户端重启，
+/// 不需要也不应该由端口守护重新拉起；包外的子进程（如集成终端里的 dev server）
+/// 才是守护对象。
+#[cfg(target_os = "macos")]
+pub(crate) fn macos_workbuddy_bundle_pids(variant: WbVariant) -> std::collections::HashSet<u32> {
+    let resolved = macos_workbuddy_app_path_resolved(variant);
+    let patterns = macos_bundle_patterns(resolved.as_deref(), variant);
+    macos_pids_by_patterns(&patterns).into_iter().collect()
+}
+
 /// `kill -9` 按 PID 批量强杀；不按字符串匹配。失败仅打日志。
 #[cfg(target_os = "macos")]
 pub(crate) fn kill_macos_pids(pids: &[u32]) {
